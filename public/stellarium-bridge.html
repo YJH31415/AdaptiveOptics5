@@ -19,6 +19,7 @@
   observer.longitude=lon*stelInstance.D2R;
   observer.utc=date/86400000+40587;
   status.textContent='관측 위치·시간 동기화 완료';
+  reportSelection();
  }
  function reportSelection(){
   const obj=stelInstance&&stelInstance.core.selection;
@@ -26,10 +27,15 @@
   if(obj===lastSelection)return;
   lastSelection=obj;
   try{
-   const raw=obj.getInfo('radec'),cirs=stelInstance.convertFrame(stelInstance.core.observer,'ICRF','CIRS',raw),eq=stelInstance.c2s(cirs);
+   const observer=stelInstance.core.observer;
+   const raw=obj.getInfo('radec');
+   const cirs=stelInstance.convertFrame(observer,'ICRF','CIRS',raw);
+   const eq=stelInstance.c2s(cirs);
+   const observed=stelInstance.convertFrame(observer,'ICRF','OBSERVED',raw);
+   const horizontal=stelInstance.c2s(observed);
    const raRad=stelInstance.anp(eq[0]),decRad=stelInstance.anpm(eq[1]);
    const name=(obj.designations&&obj.designations()[0]||'선택 천체').replace(/^NAME /,'');
-   const payload={type:'AO_STELLARIUM_SELECTION',name,raHours:raRad*12/Math.PI,decDegrees:decRad*180/Math.PI};
+   const payload={type:'AO_STELLARIUM_SELECTION',name,raHours:raRad*12/Math.PI,decDegrees:decRad*180/Math.PI,azimuthDegrees:stelInstance.anp(horizontal[0])*180/Math.PI,altitudeDegrees:horizontal[1]*180/Math.PI};
    send(payload);label.textContent=name+' · RA '+payload.raHours.toFixed(5)+' h · Dec '+payload.decDegrees.toFixed(4)+'°';
   }catch(error){status.textContent='선택 좌표를 읽지 못했습니다.';console.error(error);}
  }
