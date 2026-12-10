@@ -10,6 +10,7 @@ export interface AstronomicalImage {
 const normalize = (value: string) => value.toLowerCase().normalize("NFKD").replace(/[\\s_-]+/g, "");
 const planetNames = ["mercury","venus","earth","mars","jupiter","saturn","uranus","neptune","moon","luna","달","수성","금성","지구","화성","목성","토성","천왕성","해왕성"];
 const solarNames = ["sun","sol","태양"];
+const englishNames: Record<string,string> = { "수성":"Mercury", "금성":"Venus", "지구":"Earth", "화성":"Mars", "목성":"Jupiter", "토성":"Saturn", "천왕성":"Uranus", "해왕성":"Neptune", "달":"Moon", "태양":"Sun" };
 const starNames = ["vega","sirius","polaris","betelgeuse","rigel","deneb","altair","베가","시리우스","북극성","베텔게우스"];
 export function classifyTarget(name: string): TargetImageKind {
   const n = normalize(name);
@@ -83,7 +84,7 @@ async function panStarrsCutout(raHours: number, decDegrees: number, signal: Abor
 export async function findAstronomicalImage(input: { name: string; raHours: number | null; decDegrees: number | null; signal: AbortSignal }): Promise<AstronomicalImage> {
   const { name, raHours, decDegrees, signal } = input;
   const kind = classifyTarget(name);
-  if (kind === "planet" || kind === "sun") return nasaImage(kind === "sun" ? "Solar Dynamics Observatory Sun" : name + " planet", kind, signal);
+  if (kind === "planet" || kind === "sun") { const query = kind === "sun" ? "Solar Dynamics Observatory Sun" : (englishNames[name] ?? name) + " planet NASA"; return nasaImage(query, kind, signal); }
   if (raHours !== null && decDegrees !== null) {
     try { return await panStarrsCutout(raHours, decDegrees, signal); }
     catch (error) {
