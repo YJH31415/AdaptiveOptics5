@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stellarium Web Engine Bridge</title>
+<style>
+html,body,#stel{width:100%;height:100%;margin:0;overflow:hidden;background:#050a12}
+#stel-canvas{display:block;width:100%;height:100%;touch-action:manipulation}
+#status{position:absolute;left:12px;top:12px;padding:7px 10px;border:1px solid #29465d;border-radius:5px;background:#081522dd;color:#b8d7e8;font:11px system-ui;pointer-events:none}
+#selection{position:absolute;left:12px;bottom:12px;padding:7px 10px;border-radius:5px;background:#081522dd;color:#c9e8f7;font:11px system-ui;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="stel"><canvas id="stel-canvas"></canvas></div>
+<div id="status">Stellarium 엔진을 불러오는 중…</div>
+<div id="selection">별지도에서 천체를 선택하세요.</div>
+<script src="https://cdn.jsdelivr.net/gh/juma-sayeh/stellarium-web-engine-prebuild@1ca0821def239f2b94c0b9210269d56ea929a480/build/stellarium-web-engine.js"></script>
+<script>
+(function(){
+  const status=document.getElementById('status');
+  const selectionLabel=document.getElementById('selection');
+  const engineBase='https://cdn.jsdelivr.net/gh/juma-sayeh/stellarium-web-engine-prebuild@1ca0821def239f2b94c0b9210269d56ea929a480/build/';
+  const skyBase='https://stellarium-web.org/skydata/';
+  let lastSelection=null;
+  function reportSelection(stel){
+    const obj=stel.core.selection;
+    if(!obj||obj===lastSelection)return;
+    lastSelection=obj;
+    try{
+      const raw=obj.getInfo('radec');
+      const cirs=stel.convertFrame(stel.core.observer,'ICRF','CIRS',raw);
+      const eq=stel.c2s(cirs);
+      const raRad=stel.anp(eq[0]);
+      const decRad=stel.anpm(eq[1]);
+      const name=(obj.designations&&obj.designations()[0]||'선택 천체').replace(/^NAME /,'');
+      const payload={type:'AO_STELLARIUM_SELECTION',name,raHours:raRad*12/Math.PI,decDegrees:decRad*180/Math.PI};
+      window.parent.postMessage(payload,window.location.origin);
+      selectionLabel.textContent=name+' · RA '+payload.raHours.toFixed(5)+' h · Dec '+payload.decDegrees.toFixed(4)+'°';
+    }catch(error){
+      status.textContent='선택 좌표를 읽지 못했습니다.';
+      console.error('Stellarium selection conversion failed',error);
+    }
+  }
+  if(typeof window.StelWebEngine!=='function'){
+    status.textContent='Stellarium 엔진 스크립트를 불러오지 못했습니다.';
+    throw new Error('StelWebEngine global is unavailable');
+  }
+  try{
+    window.StelWebEngine({
+      wasmFile:engineBase+'stellarium-web-engine.wasm',
+      canvas:document.getElementById('stel-canvas'),
+      onReady:function(stel){
+        const core=stel.core;
+        core.observer.latitude=37.5665*stel.D2R;
+        core.observer.longitude=126.978*stel.D2R;
+        core.stars.addDataSource({url:skyBase+'stars'});
+        core.skycultures.addDataSource({url:skyBase+'skycultures/western',key:'western'});
+        core.dsos.addDataSource({url:skyBase+'dso'});
+        core.landscapes.addDataSource({url:skyBase+'landscapes/guereins',key:'guereins'});
+        core.milkyway.addDataSource({url:skyBase+'surveys/milkyway'});
+        core.minor_planets.addDataSource({url:skyBase+'mpcorb.dat',key:'mpc_asteroids'});
+        core.planets.addDataSource({url:skyBase+'surveys/sso/moon',key:'moon'});
+        core.planets.addDataSource({url:skyBase+'surveys/sso/sun',key:'sun'});
+        core.comets.addDataSource({url:skyBase+'CometEls.txt',key:'mpc_comets'});
+        core.satellites.addDataSource({url:skyBase+'tle_satellite.jsonl.gz',key:'jsonl/sat'});
+        stel.change(function(obj,attr){
+          if(attr==='selection'||core.selection!==lastSelection)reportSelection(stel);
+        });
+        status.textContent='Stellarium 연결 완료 · 천체를 클릭하세요';
+      }
+    });
+  }catch(error){
+    status.textContent='Stellarium 초기화 오류 · 새로고침하세요';
+    console.error('Stellarium engine initialization failed',error);
+  }
+})();
+</script>
+</body>
+</html>
