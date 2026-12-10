@@ -8,7 +8,7 @@ export interface AstronomicalImage {
   note: string;
 }
 const normalize = (value: string) => value.toLowerCase().normalize("NFKD").replace(/[\\s_-]+/g, "");
-const planetNames = ["mercury","venus","earth","mars","jupiter","saturn","uranus","neptune","수성","금성","지구","화성","목성","토성","천왕성","해왕성"];
+const planetNames = ["mercury","venus","earth","mars","jupiter","saturn","uranus","neptune","moon","luna","달","수성","금성","지구","화성","목성","토성","천왕성","해왕성"];
 const solarNames = ["sun","sol","태양"];
 const starNames = ["vega","sirius","polaris","betelgeuse","rigel","deneb","altair","베가","시리우스","북극성","베텔게우스"];
 export function classifyTarget(name: string): TargetImageKind {
