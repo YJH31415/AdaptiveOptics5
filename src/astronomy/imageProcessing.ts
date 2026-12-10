@@ -1,5 +1,6 @@
 export interface ProcessedAstronomyFrames {
   original: ImageData;
+  ideal: ImageData;
   beforeAO: ImageData;
   afterAO: ImageData;
 }
@@ -55,6 +56,7 @@ export async function createAOImageFrames(url: string, uncorrectedPsf: Float32Ar
   const original = context.getImageData(0, 0, size, size);
   return {
     original,
+    ideal: convolve(original, idealPsf, psfSize),
     beforeAO: convolve(original, uncorrectedPsf, psfSize),
     afterAO: convolve(original, correctedPsf, psfSize),
   };
