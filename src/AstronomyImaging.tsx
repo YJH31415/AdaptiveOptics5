@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { findAstronomicalImage, type AstronomicalImage } from "./astronomy/imageSources";
 import { createAOImageFrames, type ProcessedAstronomyFrames } from "./astronomy/imageProcessing";
 type Props = { targetName:string; raHours:number|null; decDegrees:number|null; uncorrectedPsf:Float32Array; correctedPsf:Float32Array; idealPsf:Float32Array; psfSize:number; aoEnabled:boolean };
-function draw(ref:React.RefObject<HTMLCanvasElement>, frame:ImageData|undefined) { const canvas=ref.current; if(!canvas||!frame)return; canvas.width=frame.width; canvas.height=frame.height; canvas.getContext("2d")?.putImageData(frame,0,0); }
+function draw(ref:RefObject<HTMLCanvasElement>, frame:ImageData|undefined) { const canvas=ref.current; if(!canvas||!frame)return; canvas.width=frame.width; canvas.height=frame.height; canvas.getContext("2d")?.putImageData(frame,0,0); }
 export default function AstronomyImaging(props:Props) {
  const [image,setImage]=useState<AstronomicalImage|null>(null),[frames,setFrames]=useState<ProcessedAstronomyFrames|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState("");
  const originalRef=useRef<HTMLCanvasElement>(null),idealRef=useRef<HTMLCanvasElement>(null),beforeRef=useRef<HTMLCanvasElement>(null),afterRef=useRef<HTMLCanvasElement>(null);
